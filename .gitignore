@@ -1,0 +1,12 @@
+# Build / test artifacts
+/bin/
+*.test
+*.out
+*.prof
+allocs.svg
+coverage.html
+
+# Editor / OS
+.idea/
+.vscode/
+.DS_Store

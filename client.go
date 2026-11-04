@@ -11,7 +11,7 @@ import (
 )
 
 // Version is the client library version, reported in the default User-Agent.
-const Version = "1.0.0"
+const Version = "0.2.0"
 
 // Client is a production-grade Gerrit REST API client. It is safe for
 // concurrent use by multiple goroutines.

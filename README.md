@@ -12,6 +12,8 @@ go get github.com/rufics/go-gerrit
 import gerrit "github.com/rufics/go-gerrit"
 ```
 
+See [CHANGELOG.md](CHANGELOG.md) for release notes and upgrade guidance.
+
 ## Features
 
 - **Context-first** — every call takes a `context.Context` for cancellation and deadlines.

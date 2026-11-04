@@ -103,7 +103,9 @@ func (s *ProjectsService) Get(ctx context.Context, id string) (*ProjectInfo, err
 }
 
 // Create creates a new project. It is idempotent: if the project already
-// exists the existing descriptor is returned without error.
+// exists the existing descriptor is returned without error. Concurrent
+// creators are tolerated: when a competing creator wins the race between the
+// existence check and the PUT (HTTP 409), the now-existing project is returned.
 func (s *ProjectsService) Create(ctx context.Context, id string, input CreateProjectInput) (*ProjectInfo, error) {
 	if existing, err := s.Get(ctx, id); err == nil {
 		return existing, nil
@@ -111,7 +113,11 @@ func (s *ProjectsService) Create(ctx context.Context, id string, input CreatePro
 		return nil, err
 	}
 	var out ProjectInfo
-	if err := s.client.put(ctx, "projects/"+encodeID(id), input, &out); err != nil {
+	err := s.client.put(ctx, "projects/"+encodeID(id), input, &out)
+	if errors.Is(err, ErrConflict) {
+		return s.Get(ctx, id)
+	}
+	if err != nil {
 		return nil, err
 	}
 	return &out, nil

@@ -106,7 +106,7 @@ func (s *GroupsService) ListAll(ctx context.Context, opts GroupListOptions) (map
 // GetName returns a group's name.
 func (s *GroupsService) GetName(ctx context.Context, id string) (string, error) {
 	var out string
-	if err := s.client.get(ctx, "groups/"+url.PathEscape(id)+"/name", nil, &out); err != nil {
+	if err := s.client.get(ctx, "groups/"+encodeID(id)+"/name", nil, &out); err != nil {
 		return "", err
 	}
 	return out, nil
@@ -115,7 +115,7 @@ func (s *GroupsService) GetName(ctx context.Context, id string) (string, error) 
 // SetName renames a group and returns the new name.
 func (s *GroupsService) SetName(ctx context.Context, id, name string) (string, error) {
 	var out string
-	if err := s.client.put(ctx, "groups/"+url.PathEscape(id)+"/name", map[string]string{"name": name}, &out); err != nil {
+	if err := s.client.put(ctx, "groups/"+encodeID(id)+"/name", map[string]string{"name": name}, &out); err != nil {
 		return "", err
 	}
 	return out, nil
@@ -124,7 +124,7 @@ func (s *GroupsService) SetName(ctx context.Context, id, name string) (string, e
 // GetDescription returns a group's description.
 func (s *GroupsService) GetDescription(ctx context.Context, id string) (string, error) {
 	var out string
-	if err := s.client.get(ctx, "groups/"+url.PathEscape(id)+"/description", nil, &out); err != nil {
+	if err := s.client.get(ctx, "groups/"+encodeID(id)+"/description", nil, &out); err != nil {
 		return "", err
 	}
 	return out, nil
@@ -133,7 +133,7 @@ func (s *GroupsService) GetDescription(ctx context.Context, id string) (string, 
 // SetDescription sets a group's description and returns the new value.
 func (s *GroupsService) SetDescription(ctx context.Context, id, description string) (string, error) {
 	var out string
-	if err := s.client.put(ctx, "groups/"+url.PathEscape(id)+"/description", map[string]string{"description": description}, &out); err != nil {
+	if err := s.client.put(ctx, "groups/"+encodeID(id)+"/description", map[string]string{"description": description}, &out); err != nil {
 		return "", err
 	}
 	return out, nil
@@ -141,13 +141,13 @@ func (s *GroupsService) SetDescription(ctx context.Context, id, description stri
 
 // DeleteDescription clears a group's description.
 func (s *GroupsService) DeleteDescription(ctx context.Context, id string) error {
-	return s.client.delete(ctx, "groups/"+url.PathEscape(id)+"/description", nil)
+	return s.client.delete(ctx, "groups/"+encodeID(id)+"/description", nil)
 }
 
 // GetOptions returns a group's options.
 func (s *GroupsService) GetOptions(ctx context.Context, id string) (*GroupOptionsInfo, error) {
 	var out GroupOptionsInfo
-	if err := s.client.get(ctx, "groups/"+url.PathEscape(id)+"/options", nil, &out); err != nil {
+	if err := s.client.get(ctx, "groups/"+encodeID(id)+"/options", nil, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -156,7 +156,7 @@ func (s *GroupsService) GetOptions(ctx context.Context, id string) (*GroupOption
 // SetOptions sets a group's options.
 func (s *GroupsService) SetOptions(ctx context.Context, id string, input GroupOptionsInput) (*GroupOptionsInfo, error) {
 	var out GroupOptionsInfo
-	if err := s.client.put(ctx, "groups/"+url.PathEscape(id)+"/options", input, &out); err != nil {
+	if err := s.client.put(ctx, "groups/"+encodeID(id)+"/options", input, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -165,7 +165,7 @@ func (s *GroupsService) SetOptions(ctx context.Context, id string, input GroupOp
 // GetOwner returns the owner group of a group.
 func (s *GroupsService) GetOwner(ctx context.Context, id string) (*GroupInfo, error) {
 	var out GroupInfo
-	if err := s.client.get(ctx, "groups/"+url.PathEscape(id)+"/owner", nil, &out); err != nil {
+	if err := s.client.get(ctx, "groups/"+encodeID(id)+"/owner", nil, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -174,7 +174,7 @@ func (s *GroupsService) GetOwner(ctx context.Context, id string) (*GroupInfo, er
 // SetOwner sets the owner group of a group (owner may be a name, UUID or id).
 func (s *GroupsService) SetOwner(ctx context.Context, id, owner string) (*GroupInfo, error) {
 	var out GroupInfo
-	if err := s.client.put(ctx, "groups/"+url.PathEscape(id)+"/owner", map[string]string{"owner": owner}, &out); err != nil {
+	if err := s.client.put(ctx, "groups/"+encodeID(id)+"/owner", map[string]string{"owner": owner}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -183,7 +183,7 @@ func (s *GroupsService) SetOwner(ctx context.Context, id, owner string) (*GroupI
 // GetAuditLog returns the audit log of a group (admin only).
 func (s *GroupsService) GetAuditLog(ctx context.Context, id string) ([]GroupAuditEventInfo, error) {
 	var out []GroupAuditEventInfo
-	if err := s.client.get(ctx, "groups/"+url.PathEscape(id)+"/log.audit", nil, &out); err != nil {
+	if err := s.client.get(ctx, "groups/"+encodeID(id)+"/log.audit", nil, &out); err != nil {
 		return nil, err
 	}
 	return out, nil
@@ -191,5 +191,5 @@ func (s *GroupsService) GetAuditLog(ctx context.Context, id string) ([]GroupAudi
 
 // Index reindexes a group.
 func (s *GroupsService) Index(ctx context.Context, id string) error {
-	return s.client.post(ctx, "groups/"+url.PathEscape(id)+"/index", struct{}{}, nil)
+	return s.client.post(ctx, "groups/"+encodeID(id)+"/index", struct{}{}, nil)
 }

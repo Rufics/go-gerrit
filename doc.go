@@ -13,9 +13,13 @@
 //     Retry-After and limited to idempotent requests by default;
 //   - a client-side token-bucket rate limiter;
 //   - a connection-pool-tuned, TLS 1.2+ transport;
-//   - low allocations: pooled read/marshal buffers, compact-JSON (pp=0) requests,
-//     and streaming downloads for large files (GetContentReader/GetPatchReader);
-//   - credential redaction in logs and errors;
+//   - per-attempt deadlines (WithTimeout) that never cut a streaming download
+//     short;
+//   - low allocations: pooled response-read buffers, compact-JSON (pp=0)
+//     requests, and streaming downloads for large files
+//     (GetContentReader/GetPatchReader);
+//   - credential redaction in logs, observer events and errors, including the
+//     access_token query parameter;
 //   - structured logging via log/slog and an Observer hook for metrics/tracing;
 //   - bounded response reads and Gerrit's XSSI prefix handling.
 //
@@ -35,6 +39,25 @@
 //
 // REST resources are reached through service accessors: Access, Accounts,
 // Changes, Config, Groups, Plugins, Projects and Documentation.
+//
+// # Endpoints without a typed wrapper
+//
+// Plugin endpoints and APIs this package does not wrap go through the same
+// pipeline (auth, rate limiting, retries, deadlines, redaction, error mapping)
+// via Client.Do, Client.DoRaw and Client.DoStream with a Request:
+//
+//	var out map[string]any
+//	err := c.Do(ctx, gerrit.Request{
+//	    Method: http.MethodPost,
+//	    Path:   "plugins/my-plugin/projects/" + gerrit.EncodeID("team/app") + "/refresh",
+//	    Body:   map[string]bool{"force": true},
+//	}, &out)
+//
+// # Concurrency
+//
+// A *Client is immutable after New and safe for concurrent use by any number
+// of goroutines; the rate limiter admits waiters in arrival order, and no
+// request state is shared between calls.
 //
 // # Errors
 //

@@ -10,9 +10,12 @@ import (
 // megabytes of memory in the pool for the process lifetime.
 const maxPooledBuf = 1 << 20 // 1 MiB
 
-// bufPool recycles bytes.Buffers used to read response bodies and to marshal
-// request bodies. Reusing them removes most per-request heap allocations and GC
-// pressure under load. It is safe for concurrent use.
+// bufPool recycles bytes.Buffers used to read response bodies. Reusing them
+// removes most per-request heap allocations and GC pressure under load. It is
+// safe for concurrent use.
+//
+// Request bodies are deliberately NOT pooled: net/http may keep reading a
+// request body after Do returns (see marshalBody).
 var bufPool = sync.Pool{New: func() any { return new(bytes.Buffer) }}
 
 // getBuf returns a reset buffer from the pool.

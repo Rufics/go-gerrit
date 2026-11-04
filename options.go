@@ -85,9 +85,12 @@ func (o *options) buildHTTPClient() *http.Client {
 	if o.transport != nil {
 		rt = o.transport
 	} else {
-		rt = defaultHTTPTransport(o.buildTLSConfig())
+		rt = defaultHTTPTransport(o.buildTLSConfig(), o.timeout)
 	}
-	return &http.Client{Transport: rt, Timeout: o.timeout}
+	// No http.Client.Timeout: it would also cut streaming downloads (whose body
+	// is read by the caller) short. The per-attempt deadline for buffered calls
+	// is applied through the request context in roundtrip instead.
+	return &http.Client{Transport: rt}
 }
 
 // WithHTTPClient supplies a fully-configured *http.Client. When set, the
@@ -222,8 +225,15 @@ func WithUserAgent(ua string) Option {
 	}
 }
 
-// WithTimeout sets an overall per-request timeout on the default client (a
-// safety net alongside context deadlines). Ignored when WithHTTPClient is used.
+// WithTimeout sets the per-attempt deadline (default 30s) as a safety net
+// alongside context deadlines. Each retry attempt of a buffered call gets its
+// own budget covering the request, the response headers and the body read; an
+// attempt that times out while the caller's context is still live is retried
+// like any transient failure. Streaming calls (GetContentReader, GetPatchReader,
+// DoStream) apply it only to the wait for response headers, on the default
+// transport, so a large download is never cut short by it. A d <= 0 disables
+// the deadline. The setting applies to custom http.Clients as well, since it is
+// enforced through the request context.
 func WithTimeout(d time.Duration) Option {
 	return func(o *options) error {
 		o.timeout = d

@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 )
 
 // Version is the client library version, reported in the default User-Agent.
@@ -37,6 +38,7 @@ type Client struct {
 	userAgent string
 
 	maxRespBytes int64
+	timeout      time.Duration // per-attempt deadline for buffered calls; 0 disables
 	requestID    func() string
 
 	access        *AccessService
@@ -112,6 +114,7 @@ func New(baseURL string, opts ...Option) (*Client, error) {
 		observer:     o.observer,
 		userAgent:    o.userAgent,
 		maxRespBytes: o.maxRespBytes,
+		timeout:      o.timeout,
 		requestID:    o.reqIDFunc,
 	}
 	c.access = &AccessService{c}
@@ -182,12 +185,13 @@ func (c *Client) Projects() *ProjectsService { return c.projects }
 // Documentation returns the documentation-search service.
 func (c *Client) Documentation() *DocumentationService { return c.documentation }
 
-// resolveURL builds the absolute request URL. The "/a/" authenticated-endpoint
-// prefix is already baked into urlPrefix at New time. The path is expected to be
-// percent-escaped; the query uses Gerrit's bare-flag convention. Every request
-// asks for compact JSON (pp=0) and carries the precomputed access_token fragment
-// when token auth is configured.
-func (c *Client) resolveURL(path string, query url.Values) string {
+// resolveURL builds the absolute request URL and its redacted twin. The "/a/"
+// authenticated-endpoint prefix is already baked into urlPrefix at New time.
+// The path is expected to be percent-escaped; the query uses Gerrit's bare-flag
+// convention. Every request asks for compact JSON (pp=0). When token auth is
+// configured the precomputed access_token fragment is appended to full only:
+// redacted is the form that may reach logs, observers and errors.
+func (c *Client) resolveURL(path string, query url.Values) (full, redacted string) {
 	p := strings.TrimLeft(path, "/")
 	enc := encodeQuery(query)
 
@@ -205,11 +209,14 @@ func (c *Client) resolveURL(path string, query url.Values) string {
 	}
 	b.WriteByte(sep)
 	b.WriteString("pp=0") // compact JSON: smaller responses
+	// Defence in depth: a caller-supplied query (or a pre-encoded path) may
+	// itself carry a credential-looking parameter.
+	redacted = redactURL(b.String())
 	if c.authQuery != "" {
 		b.WriteByte('&')
 		b.WriteString(c.authQuery)
 	}
-	return b.String()
+	return b.String(), redacted
 }
 
 func (c *Client) warnInsecure() {

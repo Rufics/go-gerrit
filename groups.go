@@ -22,7 +22,7 @@ type GroupInput struct {
 // A missing group yields an *APIError with StatusCode 404 (errors.Is ErrNotFound).
 func (s *GroupsService) Get(ctx context.Context, id string) (*GroupInfo, error) {
 	var out GroupInfo
-	if err := s.client.get(ctx, "groups/"+url.PathEscape(id), nil, &out); err != nil {
+	if err := s.client.get(ctx, "groups/"+encodeID(id), nil, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -31,7 +31,7 @@ func (s *GroupsService) Get(ctx context.Context, id string) (*GroupInfo, error) 
 // GetDetail returns the detailed descriptor (UUID, owner, options) of a group.
 func (s *GroupsService) GetDetail(ctx context.Context, id string) (*GroupDetailInfo, error) {
 	var out GroupDetailInfo
-	if err := s.client.get(ctx, "groups/"+url.PathEscape(id)+"/detail", nil, &out); err != nil {
+	if err := s.client.get(ctx, "groups/"+encodeID(id)+"/detail", nil, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -43,7 +43,7 @@ func (s *GroupsService) Members(ctx context.Context, id string, recursive bool) 
 	q := url.Values{}
 	boolFlag(q, "recursive", recursive)
 	var out []AccountInfo
-	if err := s.client.get(ctx, "groups/"+url.PathEscape(id)+"/members/", q, &out); err != nil {
+	if err := s.client.get(ctx, "groups/"+encodeID(id)+"/members/", q, &out); err != nil {
 		return nil, err
 	}
 	return out, nil
@@ -52,14 +52,16 @@ func (s *GroupsService) Members(ctx context.Context, id string, recursive bool) 
 // Create creates a new internal group.
 func (s *GroupsService) Create(ctx context.Context, name string, input GroupInput) (*GroupInfo, error) {
 	var out GroupInfo
-	if err := s.client.put(ctx, "groups/"+url.PathEscape(name), input, &out); err != nil {
+	if err := s.client.put(ctx, "groups/"+encodeID(name), input, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// Ensure creates the group if it does not already exist. It is idempotent.
-// Built-in pseudo-groups (prefixed "global:") are skipped.
+// Ensure creates the group if it does not already exist. It is idempotent and
+// tolerates concurrent creators: a conflict (HTTP 409) from a competing
+// creation is treated as success. Built-in pseudo-groups (prefixed "global:")
+// are skipped.
 func (s *GroupsService) Ensure(ctx context.Context, name string) error {
 	if strings.HasPrefix(name, "global:") {
 		return nil
@@ -70,7 +72,11 @@ func (s *GroupsService) Ensure(ctx context.Context, name string) error {
 		return err
 	}
 	var out GroupInfo
-	return s.client.put(ctx, "groups/"+url.PathEscape(name), GroupInput{}, &out)
+	err := s.client.put(ctx, "groups/"+encodeID(name), GroupInput{}, &out)
+	if errors.Is(err, ErrConflict) {
+		return nil
+	}
+	return err
 }
 
 // Delete removes a group (requires Gerrit's group deletion to be enabled). It is
@@ -81,7 +87,7 @@ func (s *GroupsService) Delete(ctx context.Context, name string) error {
 	if strings.HasPrefix(name, "global:") {
 		return nil
 	}
-	err := s.client.delete(ctx, "groups/"+url.PathEscape(name), nil)
+	err := s.client.delete(ctx, "groups/"+encodeID(name), nil)
 	if err == nil {
 		return nil
 	}

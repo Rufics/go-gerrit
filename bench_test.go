@@ -108,7 +108,7 @@ func BenchmarkResolveURL(b *testing.B) {
 	q := url.Values{"type": {"ALL"}}
 	b.ReportAllocs()
 	for i := 0; i < b.N; i++ {
-		_ = c.resolveURL("projects/", q)
+		_, _ = c.resolveURL("projects/", q)
 	}
 }
 

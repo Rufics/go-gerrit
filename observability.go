@@ -103,12 +103,21 @@ func redactHeaders(h http.Header) http.Header {
 	return out
 }
 
-// redactURL removes any userinfo from a URL string so credentials never appear
-// in logs or errors. Userinfo always contains an '@', so URLs without one (the
-// overwhelming majority — we put credentials in headers/query, not userinfo) are
-// returned without paying for a url.Parse. Invalid URLs are returned unchanged.
+// sensitiveQueryParams are query parameters whose values are masked in logs
+// and errors. Gerrit's access_token rides in the query string.
+var sensitiveQueryParams = map[string]struct{}{
+	"access_token": {},
+	"token":        {},
+	"password":     {},
+}
+
+// redactURL masks credentials in a URL string so they never appear in logs or
+// errors: the userinfo component and the values of sensitive query parameters.
+// URLs that cannot carry either (no '@' and no sensitive key) are returned
+// without paying for a url.Parse. Invalid URLs are returned unchanged.
 func redactURL(raw string) string {
-	if !strings.Contains(raw, "@") {
+	// "token=" also covers "access_token=".
+	if !strings.Contains(raw, "@") && !strings.Contains(raw, "token=") && !strings.Contains(raw, "password=") {
 		return raw
 	}
 	u, err := url.Parse(raw)
@@ -118,5 +127,26 @@ func redactURL(raw string) string {
 	if u.User != nil {
 		u.User = url.User("redacted")
 	}
+	if u.RawQuery != "" {
+		u.RawQuery = redactQuery(u.RawQuery)
+	}
 	return u.String()
+}
+
+// redactQuery masks sensitive parameter values in a raw query string while
+// preserving the order and the bare-flag form of the other parameters.
+func redactQuery(rawQuery string) string {
+	parts := strings.Split(rawQuery, "&")
+	for i, part := range parts {
+		key := part
+		if eq := strings.IndexByte(part, '='); eq >= 0 {
+			key = part[:eq]
+		} else {
+			continue // bare flag: nothing to hide
+		}
+		if _, ok := sensitiveQueryParams[key]; ok {
+			parts[i] = key + "=REDACTED"
+		}
+	}
+	return strings.Join(parts, "&")
 }

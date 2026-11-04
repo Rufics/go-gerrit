@@ -29,7 +29,7 @@ func TestPool_ConcurrentRequestsNoAliasing(t *testing.T) {
 			for i := 0; i < iters; i++ {
 				want := fmt.Sprintf("g%d-i%d", g, i)
 				var got ProjectInfo
-				if err := c.do(context.Background(), http.MethodGet, "projects/x", url.Values{"id": {want}}, nil, &got); err != nil {
+				if err := c.callJSON(context.Background(), http.MethodGet, "projects/x", url.Values{"id": {want}}, nil, &got); err != nil {
 					errCh <- err
 					return
 				}

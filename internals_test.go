@@ -248,7 +248,7 @@ func TestCallOptions(t *testing.T) {
 
 func TestDo_MarshalError(t *testing.T) {
 	c, _ := mockServer(t, mockResponse{})
-	if err := c.do(context.Background(), http.MethodPost, "p", nil, make(chan int), nil); err == nil {
+	if err := c.callJSON(context.Background(), http.MethodPost, "p", nil, make(chan int), nil); err == nil {
 		t.Fatal("expected marshal error")
 	}
 }
@@ -280,7 +280,7 @@ func TestRoundtrip_DynamicAuthError(t *testing.T) {
 
 func TestDoRaw_BuildRequestError(t *testing.T) {
 	c, _ := New("http://h", WithRetry(RetryPolicy{MaxAttempts: 1}))
-	if _, _, _, err := c.doRaw(context.Background(), "BAD METHOD", "p", nil, nil, &callConfig{}); err == nil {
+	if _, _, _, err := c.callBytes(context.Background(), "BAD METHOD", "p", nil, nil, &callConfig{}); err == nil {
 		t.Fatal("expected build-request error")
 	}
 }
@@ -294,7 +294,7 @@ func TestDoRaw_ReadBodyError(t *testing.T) {
 		}, nil
 	}}
 	c, _ := New("http://h", WithTransport(tr), WithRetry(RetryPolicy{MaxAttempts: 1}))
-	if _, _, _, err := c.doRaw(context.Background(), http.MethodGet, "p", nil, nil, &callConfig{}); err == nil {
+	if _, _, _, err := c.callBytes(context.Background(), http.MethodGet, "p", nil, nil, &callConfig{}); err == nil {
 		t.Fatal("expected read-body error")
 	}
 }
@@ -302,7 +302,7 @@ func TestDoRaw_ReadBodyError(t *testing.T) {
 func TestSetHeaders_AcceptAndCustomHeader(t *testing.T) {
 	c, req := mockServer(t, mockResponse{})
 	cc := &callConfig{accept: "text/plain", header: http.Header{"X-Custom": {"v"}}}
-	if _, _, _, err := c.doRaw(context.Background(), http.MethodGet, "p", nil, nil, cc); err != nil {
+	if _, _, _, err := c.callBytes(context.Background(), http.MethodGet, "p", nil, nil, cc); err != nil {
 		t.Fatal(err)
 	}
 	if req.Header.Get("Accept") != "text/plain" || req.Header.Get("X-Custom") != "v" {
@@ -393,7 +393,7 @@ func TestLogging(t *testing.T) {
 
 func TestDoRaw_NilCallConfig(t *testing.T) {
 	c, _ := mockServer(t, mockResponse{})
-	if _, _, _, err := c.doRaw(context.Background(), http.MethodGet, "p", nil, nil, nil); err != nil {
+	if _, _, _, err := c.callBytes(context.Background(), http.MethodGet, "p", nil, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -401,7 +401,7 @@ func TestDoRaw_NilCallConfig(t *testing.T) {
 func TestDo_AppliesCallOptions(t *testing.T) {
 	c, req := mockServer(t, mockResponse{})
 	var out map[string]any
-	if err := c.do(context.Background(), http.MethodGet, "p", nil, nil, &out, withAccept("text/plain")); err != nil {
+	if err := c.callJSON(context.Background(), http.MethodGet, "p", nil, nil, &out, withAccept("text/plain")); err != nil {
 		t.Fatal(err)
 	}
 	if req.Header.Get("Accept") != "text/plain" {

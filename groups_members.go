@@ -2,7 +2,6 @@ package gerrit
 
 import (
 	"context"
-	"net/url"
 )
 
 // MembersInput is the body for bulk add/remove of group members.
@@ -26,7 +25,7 @@ func (s *GroupsService) ListMembers(ctx context.Context, id string) ([]AccountIn
 // GetMember returns a single member of a group.
 func (s *GroupsService) GetMember(ctx context.Context, id, account string) (*AccountInfo, error) {
 	var out AccountInfo
-	if err := s.client.get(ctx, "groups/"+url.PathEscape(id)+"/members/"+encodeID(account), nil, &out); err != nil {
+	if err := s.client.get(ctx, "groups/"+encodeID(id)+"/members/"+encodeID(account), nil, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -36,7 +35,7 @@ func (s *GroupsService) GetMember(ctx context.Context, id, account string) (*Acc
 // accounts.
 func (s *GroupsService) AddMembers(ctx context.Context, id string, accounts ...string) ([]AccountInfo, error) {
 	var out []AccountInfo
-	if err := s.client.post(ctx, "groups/"+url.PathEscape(id)+"/members", MembersInput{Members: accounts}, &out); err != nil {
+	if err := s.client.post(ctx, "groups/"+encodeID(id)+"/members", MembersInput{Members: accounts}, &out); err != nil {
 		return nil, err
 	}
 	return out, nil
@@ -44,13 +43,13 @@ func (s *GroupsService) AddMembers(ctx context.Context, id string, accounts ...s
 
 // RemoveMembers removes one or more accounts from a group.
 func (s *GroupsService) RemoveMembers(ctx context.Context, id string, accounts ...string) error {
-	return s.client.post(ctx, "groups/"+url.PathEscape(id)+"/members.delete", MembersInput{Members: accounts}, nil)
+	return s.client.post(ctx, "groups/"+encodeID(id)+"/members.delete", MembersInput{Members: accounts}, nil)
 }
 
 // ListSubgroups returns the groups included in a group.
 func (s *GroupsService) ListSubgroups(ctx context.Context, id string) ([]GroupInfo, error) {
 	var out []GroupInfo
-	if err := s.client.get(ctx, "groups/"+url.PathEscape(id)+"/groups/", nil, &out); err != nil {
+	if err := s.client.get(ctx, "groups/"+encodeID(id)+"/groups/", nil, &out); err != nil {
 		return nil, err
 	}
 	return out, nil
@@ -60,7 +59,7 @@ func (s *GroupsService) ListSubgroups(ctx context.Context, id string) ([]GroupIn
 // groups.
 func (s *GroupsService) AddSubgroups(ctx context.Context, id string, subgroups ...string) ([]GroupInfo, error) {
 	var out []GroupInfo
-	if err := s.client.post(ctx, "groups/"+url.PathEscape(id)+"/groups", GroupsInput{Groups: subgroups}, &out); err != nil {
+	if err := s.client.post(ctx, "groups/"+encodeID(id)+"/groups", GroupsInput{Groups: subgroups}, &out); err != nil {
 		return nil, err
 	}
 	return out, nil
@@ -68,5 +67,5 @@ func (s *GroupsService) AddSubgroups(ctx context.Context, id string, subgroups .
 
 // RemoveSubgroups removes one or more included groups from a group.
 func (s *GroupsService) RemoveSubgroups(ctx context.Context, id string, subgroups ...string) error {
-	return s.client.post(ctx, "groups/"+url.PathEscape(id)+"/groups.delete", GroupsInput{Groups: subgroups}, nil)
+	return s.client.post(ctx, "groups/"+encodeID(id)+"/groups.delete", GroupsInput{Groups: subgroups}, nil)
 }

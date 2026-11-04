@@ -13,7 +13,7 @@ import (
 // roundtrip pipeline (rate limiting, retries, auth, error mapping); a GET has no
 // request body to replay, so retries are safe.
 func (c *Client) stream(ctx context.Context, path string, query url.Values) (io.ReadCloser, http.Header, error) {
-	resp, err := c.roundtrip(ctx, http.MethodGet, path, query, nil, &callConfig{})
+	resp, err := c.callStream(ctx, http.MethodGet, path, query, nil, nil)
 	if err != nil {
 		return nil, nil, err
 	}

@@ -73,7 +73,7 @@ func (s *AccountsService) SetUsername(ctx context.Context, id, username string) 
 
 // IsActive reports whether an account is active (HTTP 200) or not (HTTP 204).
 func (s *AccountsService) IsActive(ctx context.Context, id string) (bool, error) {
-	_, _, status, err := s.client.doRaw(ctx, http.MethodGet, "accounts/"+encodeID(id)+"/active", nil, nil, &callConfig{})
+	_, _, status, err := s.client.callBytes(ctx, http.MethodGet, "accounts/"+encodeID(id)+"/active", nil, nil, &callConfig{})
 	if err != nil {
 		return false, err
 	}

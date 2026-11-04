@@ -20,7 +20,7 @@ type PublishEditInput struct {
 
 // GetEdit returns the current change edit, or nil if none exists (HTTP 204).
 func (s *ChangesService) GetEdit(ctx context.Context, id string) (*EditInfo, error) {
-	raw, _, status, err := s.client.doRaw(ctx, http.MethodGet, "changes/"+encodeID(id)+"/edit", nil, nil, &callConfig{})
+	raw, _, status, err := s.client.callBytes(ctx, http.MethodGet, "changes/"+encodeID(id)+"/edit", nil, nil, &callConfig{})
 	if err != nil {
 		return nil, err
 	}

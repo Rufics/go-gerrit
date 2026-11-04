@@ -97,7 +97,7 @@ func (s *ChangesService) GetPatch(ctx context.Context, id, rev string, zip bool)
 	q := url.Values{}
 	boolFlag(q, "zip", zip)
 	if zip {
-		raw, _, _, err := s.client.doRaw(ctx, "GET", revPath(id, rev, "patch"), q, nil, &callConfig{})
+		raw, _, _, err := s.client.callBytes(ctx, "GET", revPath(id, rev, "patch"), q, nil, &callConfig{})
 		return raw, err
 	}
 	return s.client.getContent(ctx, revPath(id, rev, "patch"), q)
